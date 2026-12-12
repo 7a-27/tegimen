@@ -31,12 +31,12 @@
 | **Atomic Persistence** | Serialized write queue: snapshots healthy `tegimen.enc` to `tegimen.enc.bak`, writes full ciphertext to `tegimen.enc.tmp`, then swaps into `tegimen.enc` (with overwrite-copy fallback on Windows and best-effort non-fatal `tegimen.enc.tmp` cleanup) |
 | **Crash Recovery** | Startup detects missing or unreadable `tegimen.enc` and offers built-in `tegimen.enc.bak` snapshot recovery without overwriting the healthy backup |
 | **Permanent Reset (Clear Data)** | Re-entrancy-locked reset reachable from **Passphrase & Session** (unlocked) and the locked **Gate** screen (when local vault files exist): cancels pending saves, removes `tegimen.enc`, `tegimen.enc.bak`, and `tegimen.enc.tmp` through the persistence queue, actively verifies absence on disk, scrubs memory/DOM, resets to Create Vault, and clears the Windows session credential |
-| **Session Unlock (Optional)** | Stores derived session key in Windows Credential Manager (`CRED_PERSIST_SESSION`) via `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe` + Win32 `advapi32.dll` (`CredWriteW` / `CredReadW` / `CredDeleteW`) using `stdIn` JSON transport |
-| **Sandbox Policy** | `tokenSecurity: "one-time"`, inspector and file logging disabled, `filesystemScopes` locked to `${NL_PATH}` and `${NL_OSHOMEPATH}`, `commandAllowList` pinned to `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`, minimal 11-method `nativeAllowList` |
+| **Session Unlock (Optional)** | Stores derived session key in Windows Credential Manager (`CRED_PERSIST_SESSION`) via `powershell.exe` + Win32 `advapi32.dll` (`CredWriteW` / `CredReadW` / `CredDeleteW`) using single-line `stdIn` JSON transport |
+| **Sandbox Policy** | `tokenSecurity: "one-time"`, inspector and file logging disabled, `filesystemScopes` locked to `${NL_PATH}` and `${NL_OSHOMEPATH}`, `commandAllowList` restricted to `powershell.exe`, minimal 11-method `nativeAllowList` |
 
 - **No Backdoors or Recovery Service**: Forgotten master passphrases cannot be recovered.
-- **Windows Logon-Session Key Hygiene**: When **Stay unlocked for this Windows logon session** is enabled, secret material is passed exclusively via child-process standard input (`stdIn` JSON)—never via command-line arguments or disk—and zeroized in both managed and unmanaged memory buffers. Session credentials expire automatically on Windows sign-out or reboot, and can be wiped immediately via **Lock**, **Clear Windows Session Credential**, or **Clear Data**.
-- **PowerShell `commandAllowList` Pinning**: `neutralino.config.json` pins `commandAllowList` strictly to `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`, paired with doubled-backslash invocation in `vault-core.js` so Neutralinojs's shell-quote tokenizer unescapes it to match `commandAllowList` cleanly while Windows `cmd.exe` executes the absolute system binary natively. The compact script keeps the UTF-16LE Base64 `-EncodedCommand` payload well below `cmd.exe`'s 8,191-character command-line ceiling.
+- **Windows Logon-Session Key Hygiene**: When **Stay unlocked for this Windows logon session** is enabled, secret material is passed exclusively via single-line child-process standard input (`stdIn` JSON)—never via command-line arguments or disk—and zeroized in both managed and unmanaged memory buffers. Session credentials expire automatically on Windows sign-out or reboot, and can be wiped immediately via **Lock**, **Clear Windows Session Credential**, or **Clear Data**.
+- **PowerShell `commandAllowList` Scope**: `neutralino.config.json` restricts `commandAllowList` strictly to `powershell.exe`, paired with bare `powershell.exe` invocation in `vault-core.js` so Neutralinojs v6.11.0's shell-quote tokenizer matches `argv[0]` literally without Windows path-separator rejections (`NE_OS_CMDNALW`). The compact script keeps the UTF-16LE Base64 `-EncodedCommand` payload well below `cmd.exe`'s 8,191-character command-line ceiling and reads its newline-terminated JSON payload via `[Console]::In.ReadLine()`. Because Windows resolves bare `powershell.exe` from the application directory (`${NL_PATH}`) before searching `PATH`, place `Tegimen.exe` in a dedicated writable folder free of untrusted executables.
 - **Allowed Native APIs (`nativeAllowList`)**: `app.exit`, `clipboard.writeText`, `filesystem.copy`, `filesystem.move`, `filesystem.readFile`, `filesystem.remove`, `filesystem.writeFile`, `os.execCommand`, `os.showOpenDialog`, `os.showSaveDialog`, and `window.print`.
 
 ### Application Content Security Policy
@@ -83,7 +83,7 @@ Tegimen is intentionally scoped to stay lean, auditable, and strictly offline. T
 ## Quick Start (Portable Windows Release)
 
 1. Download `Tegimen.exe` from the **Releases** page.
-2. Place `Tegimen.exe` in a writable folder of your choice (for example, `D:\Apps\Tegimen\`).
+2. Place `Tegimen.exe` in a dedicated writable folder of your choice (for example, `D:\Apps\Tegimen\`).
 3. Run `Tegimen.exe` and create your master passphrase.
 
 **Requirements:** Windows 10/11 (x64) with Microsoft Edge WebView2 Runtime (preinstalled on Windows 11).
@@ -131,9 +131,9 @@ Launches Tegimen directly from source (without global install: `npx @neutralinoj
 
 #### 4. Build the Standalone Portable Windows Executable
 
-Injects all application resources directly into the platform binaries with no external `resources.neu` file (without global install: `npx @neutralinojs/neu build --embed-resources`):
+Injects all application resources directly into the platform binaries with no external `resources.neu` file (without global install: `npx @neutralinojs/neu build --embed-resources --clean`):
 
-    neu build --embed-resources
+    neu build --embed-resources --clean
 
 The standalone Windows x64 executable is generated at `dist\Tegimen\Tegimen-win_x64.exe`. For GitHub Releases, rename `dist\Tegimen\Tegimen-win_x64.exe` to `Tegimen.exe` and upload only that standalone Windows binary.
 
