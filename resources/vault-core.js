@@ -19,7 +19,8 @@
   const KEY_VERIFIER_DOMAIN = "tegimen-key-verifier-v1:";
   const SAVE_DEBOUNCE_MS = 450;
   const CLOSE_FLUSH_TIMEOUT_MS = 2500;
-  const PS_EXE = '"C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"';
+  // Doubled backslashes unescape inside Neutralinojs's tokenizer to match commandAllowList and pass cmd.exe natively
+  const PS_EXE = "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe";
   const VALID_CRED_ACTIONS = new Set(["write", "read", "delete"]);
 
   // Precompiled regular expressions using ECMA-262 hex escape \x24 for end anchors
@@ -27,7 +28,6 @@
   const RE_TRAILING_EQUALS = new RegExp("=+\x24");
   const RE_WATCHLIST_PAREN = new RegExp("^(.+?)\\s*\\((\\d{4})\\)\\s*\x24");
   const RE_WATCHLIST_DASH = new RegExp("^(.+?)\\s*[-\u2013\u2014]\\s*(\\d{4})\\s*\x24");
-  const RE_WIN_DRIVE = new RegExp("^([A-Za-z]:)(.*)\x24");
   const RE_MULTI_WS = /\s+/g;
   const RE_SHELL_CMD_ECHO = /Shell command\s+".*"\s+is not allowed\.?/gi;
   const RE_ENCODED_CMD_PAYLOAD = /(?:-EncodedCommand|-Enc|-e)\s+["']?[A-Za-z0-9+/=]{16,}["']?/gi;
@@ -706,104 +706,62 @@
   }
 
   // === Windows Session Credential Manager (CRED_PERSIST_SESSION) ===
-  // Uses ECMA-262 hex escape \x24 for PowerShell variable sigils
+  // Compact script keeps UTF-16LE Base64 -EncodedCommand well under cmd.exe's 8,191-char limit;
+  // payload arrives via stdIn JSON so secrets never touch the command line or disk
   const PS_CRED_SCRIPT = [
-    "\x24ErrorActionPreference = 'Stop'",
-    "\x24code = @'",
+    "\x24ErrorActionPreference='Stop'",
+    "\x24c=@'",
     "using System;",
     "using System.Text;",
     "using System.Runtime.InteropServices;",
-    "public static class TegimenWinCred {",
-    "  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]",
-    "  public struct CREDENTIAL {",
-    "    public uint Flags;",
-    "    public uint Type;",
-    "    public IntPtr TargetName;",
-    "    public IntPtr Comment;",
-    "    public System.Runtime.InteropServices.ComTypes.FILETIME LastWritten;",
-    "    public uint CredentialBlobSize;",
-    "    public IntPtr CredentialBlob;",
-    "    public uint Persist;",
-    "    public uint AttributeCount;",
-    "    public IntPtr Attributes;",
-    "    public IntPtr TargetAlias;",
-    "    public IntPtr UserName;",
-    "  }",
-    "  [DllImport(\"advapi32.dll\", EntryPoint = \"CredWriteW\", CharSet = CharSet.Unicode, SetLastError = true)]",
-    "  private static extern bool CredWrite(ref CREDENTIAL cred, uint flags);",
-    "  [DllImport(\"advapi32.dll\", EntryPoint = \"CredReadW\", CharSet = CharSet.Unicode, SetLastError = true)]",
-    "  private static extern bool CredRead(string target, uint type, uint flags, out IntPtr credPtr);",
-    "  [DllImport(\"advapi32.dll\", EntryPoint = \"CredDeleteW\", CharSet = CharSet.Unicode, SetLastError = true)]",
-    "  private static extern bool CredDelete(string target, uint type, uint flags);",
-    "  [DllImport(\"advapi32.dll\", SetLastError = true)]",
-    "  private static extern void CredFree(IntPtr buffer);",
-    "  public static int WriteSession(string target, string secret) {",
-    "    byte[] blob = Encoding.UTF8.GetBytes(secret ?? string.Empty);",
-    "    IntPtr blobPtr = IntPtr.Zero;",
-    "    IntPtr targetPtr = IntPtr.Zero;",
-    "    IntPtr userPtr = IntPtr.Zero;",
-    "    try {",
-    "      blobPtr = Marshal.AllocHGlobal(Math.Max(1, blob.Length));",
-    "      if (blob.Length > 0) Marshal.Copy(blob, 0, blobPtr, blob.Length);",
-    "      targetPtr = Marshal.StringToCoTaskMemUni(target);",
-    "      userPtr = Marshal.StringToCoTaskMemUni(\"Tegimen\");",
-    "      CREDENTIAL c = new CREDENTIAL();",
-    "      c.Type = 1;",
-    "      c.TargetName = targetPtr;",
-    "      c.CredentialBlobSize = (uint)blob.Length;",
-    "      c.CredentialBlob = blobPtr;",
-    "      c.Persist = 1;",
-    "      c.UserName = userPtr;",
-    "      if (CredWrite(ref c, 0)) return 0;",
-    "      return Marshal.GetLastWin32Error();",
-    "    } finally {",
-    "      Array.Clear(blob, 0, blob.Length);",
-    "      if (blobPtr != IntPtr.Zero) {",
-    "        if (blob.Length > 0) Marshal.Copy(blob, 0, blobPtr, blob.Length);",
-    "        Marshal.FreeHGlobal(blobPtr);",
-    "      }",
-    "      if (targetPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(targetPtr);",
-    "      if (userPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(userPtr);",
-    "    }",
-    "  }",
-    "  public static string ReadSession(string target) {",
-    "    IntPtr ptr = IntPtr.Zero;",
-    "    byte[] buf = null;",
-    "    if (!CredRead(target, 1, 0, out ptr)) return null;",
-    "    try {",
-    "      CREDENTIAL c = (CREDENTIAL)Marshal.PtrToStructure(ptr, typeof(CREDENTIAL));",
-    "      if (c.CredentialBlob == IntPtr.Zero || c.CredentialBlobSize == 0) return null;",
-    "      buf = new byte[c.CredentialBlobSize];",
-    "      Marshal.Copy(c.CredentialBlob, buf, 0, (int)c.CredentialBlobSize);",
-    "      return Encoding.UTF8.GetString(buf);",
-    "    } finally {",
-    "      if (buf != null) Array.Clear(buf, 0, buf.Length);",
-    "      if (ptr != IntPtr.Zero) CredFree(ptr);",
-    "    }",
-    "  }",
-    "  public static int DeleteSession(string target) {",
-    "    if (CredDelete(target, 1, 0)) return 0;",
-    "    int err = Marshal.GetLastWin32Error();",
-    "    if (err == 1168) return 0;",
-    "    return err;",
-    "  }",
+    "public static class W{",
+    "[StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]",
+    "public struct C{public uint f,t;public IntPtr n,m;public uint w1,w2,s;public IntPtr b;public uint p,a;public IntPtr r,l,u;}",
+    "[DllImport(\"advapi32.dll\",EntryPoint=\"CredWriteW\",CharSet=CharSet.Unicode,SetLastError=true)]",
+    "static extern bool CW(ref C c,uint f);",
+    "[DllImport(\"advapi32.dll\",EntryPoint=\"CredReadW\",CharSet=CharSet.Unicode,SetLastError=true)]",
+    "static extern bool CR(string n,uint t,uint f,out IntPtr p);",
+    "[DllImport(\"advapi32.dll\",EntryPoint=\"CredDeleteW\",CharSet=CharSet.Unicode,SetLastError=true)]",
+    "static extern bool CD(string n,uint t,uint f);",
+    "[DllImport(\"advapi32.dll\",SetLastError=true)]",
+    "static extern void CF(IntPtr p);",
+    "public static int Wrt(string n,string v){",
+    "byte[] b=Encoding.UTF8.GetBytes(v??\"\");",
+    "IntPtr bp=IntPtr.Zero,np=IntPtr.Zero,up=IntPtr.Zero;",
+    "try{",
+    "bp=Marshal.AllocHGlobal(Math.Max(1,b.Length));",
+    "if(b.Length>0)Marshal.Copy(b,0,bp,b.Length);",
+    "np=Marshal.StringToCoTaskMemUni(n);",
+    "up=Marshal.StringToCoTaskMemUni(\"Tegimen\");",
+    "C c=new C{t=1,n=np,s=(uint)b.Length,b=bp,p=1,u=up};",
+    "return CW(ref c,0)?0:Marshal.GetLastWin32Error();",
+    "}finally{",
+    "Array.Clear(b,0,b.Length);",
+    "if(bp!=IntPtr.Zero){if(b.Length>0)Marshal.Copy(b,0,bp,b.Length);Marshal.FreeHGlobal(bp);}",
+    "if(np!=IntPtr.Zero)Marshal.FreeCoTaskMem(np);",
+    "if(up!=IntPtr.Zero)Marshal.FreeCoTaskMem(up);",
+    "}}",
+    "public static string Rd(string n){",
+    "IntPtr p=IntPtr.Zero;byte[] b=null;",
+    "if(!CR(n,1,0,out p))return null;",
+    "try{",
+    "C c=(C)Marshal.PtrToStructure(p,typeof(C));",
+    "if(c.b==IntPtr.Zero||c.s==0)return null;",
+    "b=new byte[c.s];Marshal.Copy(c.b,b,0,(int)c.s);",
+    "return Encoding.UTF8.GetString(b);",
+    "}finally{if(b!=null)Array.Clear(b,0,b.Length);if(p!=IntPtr.Zero)CF(p);}",
     "}",
+    "public static int Del(string n){",
+    "if(CD(n,1,0))return 0;",
+    "int e=Marshal.GetLastWin32Error();",
+    "return e==1168?0:e;",
+    "}}",
     "'@",
-    "Add-Type -TypeDefinition \x24code -Language CSharp",
-    "\x24act = \x24env:TEGIMEN_CRED_ACTION",
-    "\x24tgt = \x24env:TEGIMEN_CRED_TARGET",
-    "if (\x24act -eq 'write') {",
-    "  \x24sec = \x24env:TEGIMEN_CRED_SECRET",
-    "  Remove-Item Env:TEGIMEN_CRED_SECRET -ErrorAction SilentlyContinue",
-    "  \x24rc = [TegimenWinCred]::WriteSession(\x24tgt, \x24sec)",
-    "  if (\x24rc -eq 0) { [Console]::Out.Write('OK') } else { [Console]::Error.Write(\"CredWriteW Win32 error \x24rc\"); exit 2 }",
-    "} elseif (\x24act -eq 'read') {",
-    "  \x24val = [TegimenWinCred]::ReadSession(\x24tgt)",
-    "  if (\x24null -ne \x24val) { [Console]::Out.Write(\x24val) }",
-    "} elseif (\x24act -eq 'delete') {",
-    "  \x24rc = [TegimenWinCred]::DeleteSession(\x24tgt)",
-    "  if (\x24rc -eq 0) { [Console]::Out.Write('OK') } else { [Console]::Error.Write(\"CredDeleteW Win32 error \x24rc\"); exit 2 }",
-    "}"
+    "Add-Type -TypeDefinition \x24c",
+    "\x24r=[Console]::In.ReadToEnd()|ConvertFrom-Json",
+    "if(\x24r.a -eq 'write'){\x24e=[W]::Wrt(\x24r.t,\x24r.s);if(\x24e -eq 0){[Console]::Out.Write('OK')}else{[Console]::Error.Write(\"CredWriteW \x24e\");exit 2}}",
+    "elseif(\x24r.a -eq 'read'){\x24v=[W]::Rd(\x24r.t);if(\x24null -ne \x24v){[Console]::Out.Write(\x24v)}}",
+    "elseif(\x24r.a -eq 'delete'){\x24e=[W]::Del(\x24r.t);if(\x24e -eq 0){[Console]::Out.Write('OK')}else{[Console]::Error.Write(\"CredDeleteW \x24e\");exit 2}}"
   ].join("\n");
 
   const PS_CRED_ENCODED = encodePowerShellUtf16Base64(PS_CRED_SCRIPT);
@@ -816,37 +774,6 @@
     return "local.offline.tegimen:session:" + hex;
   }
 
-  function buildWindowsBaseEnvs() {
-    const home = getHomeDir().replace(/\//g, "\\");
-    const driveMatch = home.match(RE_WIN_DRIVE);
-    const homeDrive = driveMatch ? driveMatch[1] : "C:";
-    const homePath = driveMatch && driveMatch[2] ? driveMatch[2] : "\\";
-    const sysDrive = "C:";
-    const winDir = sysDrive + "\\Windows";
-    const localAppData = joinPath(home, "AppData\\Local");
-    const roamingAppData = joinPath(home, "AppData\\Roaming");
-    const tempDir = joinPath(localAppData, "Temp");
-    return {
-      SystemDrive: sysDrive,
-      SystemRoot: winDir,
-      WINDIR: winDir,
-      COMSPEC: winDir + "\\System32\\cmd.exe",
-      PATH: winDir + "\\System32;" + winDir + ";" + winDir + "\\System32\\WindowsPowerShell\\v1.0",
-      PATHEXT: ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC",
-      PROCESSOR_ARCHITECTURE: "AMD64",
-      ProgramData: sysDrive + "\\ProgramData",
-      ProgramFiles: sysDrive + "\\Program Files",
-      "ProgramFiles(x86)": sysDrive + "\\Program Files (x86)",
-      HOMEDRIVE: homeDrive,
-      HOMEPATH: homePath,
-      USERPROFILE: home,
-      LOCALAPPDATA: localAppData,
-      APPDATA: roamingAppData,
-      TEMP: tempDir,
-      TMP: tempDir
-    };
-  }
-
   async function runSessionCred(sessionTarget, action, secret = "") {
     if (!VALID_CRED_ACTIONS.has(action)) {
       throw new Error("Unsupported session credential action.");
@@ -857,15 +784,12 @@
     const cmd = PS_EXE +
       " -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand " +
       PS_CRED_ENCODED;
-    const envs = {
-      ...buildWindowsBaseEnvs(),
-      TEGIMEN_CRED_ACTION: action,
-      TEGIMEN_CRED_TARGET: sessionTarget
-    };
-    if (action === "write") {
-      envs.TEGIMEN_CRED_SECRET = secret;
-    }
-    const res = await Neutralino.os.execCommand(cmd, { envs });
+    const stdInPayload = JSON.stringify({
+      a: action,
+      t: sessionTarget,
+      s: action === "write" ? String(secret) : ""
+    });
+    const res = await Neutralino.os.execCommand(cmd, { stdIn: stdInPayload });
     if (res.exitCode !== 0) {
       const rawDetail = (res.stdErr || res.stdOut || "").trim();
       const detail = rawDetail ? formatRuntimeError(rawDetail) : "";
