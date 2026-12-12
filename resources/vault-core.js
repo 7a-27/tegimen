@@ -707,7 +707,7 @@
 
   // === Windows Session Credential Manager (CRED_PERSIST_SESSION) ===
   // Compact script keeps UTF-16LE Base64 -EncodedCommand well under cmd.exe's 8,191-char limit;
-  // single-line JSON arrives via stdIn (ReadLine) so secrets never touch command-line arguments or disk
+  // reads redirected stdIn via PowerShell $input (with Console.In fallback) so secrets never touch CLI args or disk
   const PS_CRED_SCRIPT = [
     "\x24ErrorActionPreference='Stop'",
     "\x24c=@'",
@@ -723,7 +723,7 @@
     "static extern bool CR(string n,uint t,uint f,out IntPtr p);",
     "[DllImport(\"advapi32.dll\",EntryPoint=\"CredDeleteW\",CharSet=CharSet.Unicode,SetLastError=true)]",
     "static extern bool CD(string n,uint t,uint f);",
-    "[DllImport(\"advapi32.dll\",SetLastError=true)]",
+    "[DllImport(\"advapi32.dll\",EntryPoint=\"CredFree\",SetLastError=true)]",
     "static extern void CF(IntPtr p);",
     "public static int Wrt(string n,string v){",
     "byte[] b=Encoding.UTF8.GetBytes(v??\"\");",
@@ -758,10 +758,14 @@
     "}}",
     "'@",
     "Add-Type -TypeDefinition \x24c",
-    "\x24r=[Console]::In.ReadLine()|ConvertFrom-Json",
+    "\x24raw=(@(\x24input) -join '').Trim()",
+    "if(-not \x24raw){\x24raw=[Console]::In.ReadToEnd().Trim()}",
+    "if(-not \x24raw){[Console]::Error.Write('Empty stdIn');exit 3}",
+    "\x24r=\x24raw|ConvertFrom-Json",
     "if(\x24r.a -eq 'write'){\x24e=[W]::Wrt(\x24r.t,\x24r.s);if(\x24e -eq 0){[Console]::Out.Write('OK')}else{[Console]::Error.Write(\"CredWriteW \x24e\");exit 2}}",
     "elseif(\x24r.a -eq 'read'){\x24v=[W]::Rd(\x24r.t);if(\x24null -ne \x24v){[Console]::Out.Write(\x24v)}}",
-    "elseif(\x24r.a -eq 'delete'){\x24e=[W]::Del(\x24r.t);if(\x24e -eq 0){[Console]::Out.Write('OK')}else{[Console]::Error.Write(\"CredDeleteW \x24e\");exit 2}}"
+    "elseif(\x24r.a -eq 'delete'){\x24e=[W]::Del(\x24r.t);if(\x24e -eq 0){[Console]::Out.Write('OK')}else{[Console]::Error.Write(\"CredDeleteW \x24e\");exit 2}}",
+    "else{[Console]::Error.Write('Bad action');exit 4}"
   ].join("\n");
 
   const PS_CRED_ENCODED = encodePowerShellUtf16Base64(PS_CRED_SCRIPT);
@@ -801,7 +805,10 @@
   async function writeSessionCredential(sessionTarget, saltB64, iter, rawKeyB64) {
     try {
       const payload = JSON.stringify({ v: 1, salt: saltB64, iter, key: rawKeyB64 });
-      await runSessionCred(sessionTarget, "write", payload);
+      const out = await runSessionCred(sessionTarget, "write", payload);
+      if (out !== "OK") {
+        throw new Error("Credential write did not return OK.");
+      }
       return { ok: true, available: true, error: "" };
     } catch (err) {
       return { ok: false, available: false, error: formatRuntimeError(err) };
@@ -832,7 +839,10 @@
 
   async function deleteSessionCredential(sessionTarget) {
     try {
-      await runSessionCred(sessionTarget, "delete");
+      const out = await runSessionCred(sessionTarget, "delete");
+      if (out !== "OK") {
+        throw new Error("Credential delete did not return OK.");
+      }
       return { ok: true, error: "" };
     } catch (err) {
       return { ok: false, error: formatRuntimeError(err) };
