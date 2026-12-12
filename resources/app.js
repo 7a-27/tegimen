@@ -187,6 +187,31 @@
     );
   }
 
+  // === Password Visibility Helpers ===
+  function setPasswordVisibility(toggleBtn, visible) {
+    if (!toggleBtn) {
+      return;
+    }
+    const inputId = toggleBtn.dataset.togglePassword;
+    const input = inputId ? byId(inputId) : null;
+    const fieldLabel = toggleBtn.dataset.fieldLabel || "Passphrase";
+    const show = Boolean(visible);
+    if (input) {
+      input.type = show ? "text" : "password";
+    }
+    toggleBtn.textContent = show ? "Hide" : "Show";
+    toggleBtn.setAttribute("aria-pressed", show ? "true" : "false");
+    toggleBtn.setAttribute("aria-label", (show ? "Hide " : "Show ") + fieldLabel);
+  }
+
+  function resetPasswordToggles(rootEl = document) {
+    if (!rootEl || typeof rootEl.querySelectorAll !== "function") {
+      return;
+    }
+    const toggles = rootEl.querySelectorAll("[data-toggle-password]");
+    toggles.forEach((btn) => setPasswordVisibility(btn, false));
+  }
+
   // === UI Notification & Modal Helpers ===
   function promoteToastPopover() {
     const region = dom.toastRegion;
@@ -252,12 +277,14 @@
     dom.secCurrent.value = "";
     dom.secNew.value = "";
     dom.secConfirm.value = "";
+    resetPasswordToggles(dom.modalSecurity);
     setAlert(dom.secAlert, "");
   }
 
   function scrubRestoreModalInputs() {
     dom.restoreCodeInput.value = "";
     dom.restorePassphrase.value = "";
+    resetPasswordToggles(dom.modalRestore);
     setAlert(dom.restoreAlert, "");
     state.restoreContext = null;
   }
@@ -299,6 +326,7 @@
     dom.letterBody.value = "";
     dom.letterSignoff.value = "";
     clearPrintSheet();
+    resetPasswordToggles(document);
   }
 
   function openConfirm(title, message, okLabel = "Confirm") {
@@ -556,6 +584,7 @@
     dom.gateScreen.classList.remove("hidden");
     dom.gatePassphrase.value = "";
     dom.gateConfirm.value = "";
+    resetPasswordToggles(dom.gateScreen);
     setAlert(dom.gateAlert, "");
 
     const hasPrimary = Boolean(state.primaryEnvelope);
@@ -618,6 +647,7 @@
     dom.globalSearch.value = "";
     dom.gatePassphrase.value = "";
     dom.gateConfirm.value = "";
+    resetPasswordToggles(dom.gateScreen);
     setAlert(dom.gateAlert, "");
 
     applyFormatting(vault.formatting);
@@ -780,6 +810,7 @@
       return;
     }
     setAlert(dom.gateAlert, "");
+    resetPasswordToggles(dom.gateScreen);
 
     const passphrase = dom.gatePassphrase.value;
     const confirm = dom.gateConfirm.value;
@@ -994,6 +1025,7 @@
       return;
     }
     setAlert(dom.restoreAlert, "");
+    resetPasswordToggles(dom.modalRestore);
     if (!state.restoreContext) {
       return;
     }
@@ -1075,6 +1107,7 @@
       return;
     }
     setAlert(dom.secAlert, "");
+    resetPasswordToggles(dom.modalSecurity);
 
     const current = dom.secCurrent.value;
     const nextPass = dom.secNew.value;
@@ -1628,6 +1661,12 @@
     });
 
     document.addEventListener("click", (e) => {
+      const toggleBtn = e.target.closest("[data-toggle-password]");
+      if (toggleBtn && !state.clearing && !state.locking && !state.closing) {
+        const nextVisible = toggleBtn.getAttribute("aria-pressed") !== "true";
+        setPasswordVisibility(toggleBtn, nextVisible);
+        return;
+      }
       const createBtn = e.target.closest("[data-create]");
       if (createBtn && state.unlocked && !state.locking && !state.clearing && !state.closing) {
         createEntry(createBtn.dataset.create);
