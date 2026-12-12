@@ -26,7 +26,7 @@
     "window.print"
   ],
   "commandAllowList": [
-    "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+    "powershell.exe"
   ],
   "filesystemScopes": {
     "${NL_PATH}": "read-write",
