@@ -28,9 +28,8 @@
   const RE_WATCHLIST_PAREN = new RegExp("^(.+?)\\s*\\((\\d{4})\\)\\s*\x24");
   const RE_WATCHLIST_DASH = new RegExp("^(.+?)\\s*[-\u2013\u2014]\\s*(\\d{4})\\s*\x24");
   const RE_WIN_DRIVE = new RegExp("^([A-Za-z]:)(.*)\x24");
-  const RE_CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]+/g;
   const RE_MULTI_WS = /\s+/g;
-  const RE_SHELL_CMD_ECHO = /Shell command\s+"[^"]*"\s+is not allowed\.?/gi;
+  const RE_SHELL_CMD_ECHO = /Shell command\s+".*"\s+is not allowed\.?/gi;
   const RE_ENCODED_CMD_PAYLOAD = /(?:-EncodedCommand|-Enc|-e)\s+["']?[A-Za-z0-9+/=]{16,}["']?/gi;
   const RE_LONG_B64_BLOB = /[A-Za-z0-9+/_-]{64,}={0,2}/g;
 
@@ -96,13 +95,14 @@
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
 
+  // Uses ECMA-262 hex escape \x26 so HTML entity replacements stay intact across clipboard/viewer layers
   function escapeHtml(str) {
     return String(str ?? "")
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """)
-      .replace(/'/g, "'");
+      .replace(/&/g, "\x26amp;")
+      .replace(/</g, "\x26lt;")
+      .replace(/>/g, "\x26gt;")
+      .replace(/"/g, "\x26quot;")
+      .replace(/'/g, "\x26#39;");
   }
 
   function sanitizeSingleLine(str) {
@@ -111,6 +111,26 @@
 
   function sanitizeMarkdownCell(str) {
     return sanitizeSingleLine(str).replace(/\|/g, "\\|");
+  }
+
+  // Strips C0 (0x00-0x1F) and DEL/C1 (0x7F-0x9F) control runs without control-character regex literals
+  function stripControlChars(str) {
+    let out = "";
+    let inControlRun = false;
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i);
+      const isControl = code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+      if (isControl) {
+        if (!inControlRun) {
+          out += " ";
+          inControlRun = true;
+        }
+      } else {
+        out += str[i];
+        inControlRun = false;
+      }
+    }
+    return out;
   }
 
   function formatRuntimeError(err) {
@@ -142,8 +162,7 @@
       ? rawCode + ": " + rawMsg
       : (rawCode || rawMsg || "unknown error");
 
-    combined = combined
-      .replace(RE_CONTROL_CHARS, " ")
+    combined = stripControlChars(combined)
       .replace(RE_SHELL_CMD_ECHO, "Command blocked by sandbox allowlist.")
       .replace(RE_ENCODED_CMD_PAYLOAD, "-EncodedCommand [redacted]")
       .replace(RE_LONG_B64_BLOB, "[redacted]")
