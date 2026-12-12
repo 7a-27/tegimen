@@ -23,12 +23,18 @@
       <form id="gate-form" class="stack-md" autocomplete="off">
         <div class="field">
           <label for="gate-passphrase">Master Passphrase</label>
-          <input id="gate-passphrase" type="password" autocomplete="off" spellcheck="false" required>
+          <div class="password-wrap">
+            <input id="gate-passphrase" type="password" autocomplete="off" spellcheck="false" required>
+            <button type="button" class="btn btn-sm password-toggle" data-toggle-password="gate-passphrase" data-field-label="Master Passphrase" aria-controls="gate-passphrase" aria-pressed="false" aria-label="Show Master Passphrase">Show</button>
+          </div>
         </div>
 
         <div id="gate-confirm-wrap" class="field hidden">
           <label for="gate-confirm">Confirm Passphrase</label>
-          <input id="gate-confirm" type="password" autocomplete="off" spellcheck="false">
+          <div class="password-wrap">
+            <input id="gate-confirm" type="password" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn btn-sm password-toggle" data-toggle-password="gate-confirm" data-field-label="Confirm Passphrase" aria-controls="gate-confirm" aria-pressed="false" aria-label="Show Confirm Passphrase">Show</button>
+          </div>
         </div>
 
         <label id="gate-session-wrap" class="checkbox-row">
@@ -355,15 +361,24 @@
         <form id="sec-form" class="stack-md" autocomplete="off">
           <div class="field">
             <label for="sec-current">Current Passphrase</label>
-            <input id="sec-current" type="password" autocomplete="off" spellcheck="false" required>
+            <div class="password-wrap">
+              <input id="sec-current" type="password" autocomplete="off" spellcheck="false" required>
+              <button type="button" class="btn btn-sm password-toggle" data-toggle-password="sec-current" data-field-label="Current Passphrase" aria-controls="sec-current" aria-pressed="false" aria-label="Show Current Passphrase">Show</button>
+            </div>
           </div>
           <div class="field">
             <label for="sec-new">New Passphrase</label>
-            <input id="sec-new" type="password" autocomplete="off" spellcheck="false" required>
+            <div class="password-wrap">
+              <input id="sec-new" type="password" autocomplete="off" spellcheck="false" required>
+              <button type="button" class="btn btn-sm password-toggle" data-toggle-password="sec-new" data-field-label="New Passphrase" aria-controls="sec-new" aria-pressed="false" aria-label="Show New Passphrase">Show</button>
+            </div>
           </div>
           <div class="field">
             <label for="sec-confirm">Confirm New Passphrase</label>
-            <input id="sec-confirm" type="password" autocomplete="off" spellcheck="false" required>
+            <div class="password-wrap">
+              <input id="sec-confirm" type="password" autocomplete="off" spellcheck="false" required>
+              <button type="button" class="btn btn-sm password-toggle" data-toggle-password="sec-confirm" data-field-label="Confirm New Passphrase" aria-controls="sec-confirm" aria-pressed="false" aria-label="Show Confirm New Passphrase">Show</button>
+            </div>
           </div>
           <button id="sec-submit" type="submit" class="btn btn-primary btn-full">Rotate Passphrase & Re-encrypt Vault</button>
         </form>
@@ -399,7 +414,10 @@
           </div>
           <div class="field">
             <label for="restore-passphrase">Backup Passphrase</label>
-            <input id="restore-passphrase" type="password" autocomplete="off" spellcheck="false" required>
+            <div class="password-wrap">
+              <input id="restore-passphrase" type="password" autocomplete="off" spellcheck="false" required>
+              <button type="button" class="btn btn-sm password-toggle" data-toggle-password="restore-passphrase" data-field-label="Backup Passphrase" aria-controls="restore-passphrase" aria-pressed="false" aria-label="Show Backup Passphrase">Show</button>
+            </div>
           </div>
           <div class="row-end">
             <button type="button" class="btn" data-close-modal="modal-restore">Cancel</button>
