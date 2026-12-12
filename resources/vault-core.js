@@ -19,8 +19,8 @@
   const KEY_VERIFIER_DOMAIN = "tegimen-key-verifier-v1:";
   const SAVE_DEBOUNCE_MS = 450;
   const CLOSE_FLUSH_TIMEOUT_MS = 2500;
-  // Doubled backslashes unescape inside Neutralinojs's tokenizer to match commandAllowList and pass cmd.exe natively
-  const PS_EXE = "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe";
+  // Bare executable name matches Neutralinojs v6.11.0 commandAllowList literally without path-separator tokenization conflicts
+  const PS_EXE = "powershell.exe";
   const VALID_CRED_ACTIONS = new Set(["write", "read", "delete"]);
 
   // Precompiled regular expressions using ECMA-262 hex escape \x24 for end anchors
@@ -707,7 +707,7 @@
 
   // === Windows Session Credential Manager (CRED_PERSIST_SESSION) ===
   // Compact script keeps UTF-16LE Base64 -EncodedCommand well under cmd.exe's 8,191-char limit;
-  // payload arrives via stdIn JSON so secrets never touch the command line or disk
+  // single-line JSON arrives via stdIn (ReadLine) so secrets never touch command-line arguments or disk
   const PS_CRED_SCRIPT = [
     "\x24ErrorActionPreference='Stop'",
     "\x24c=@'",
@@ -758,7 +758,7 @@
     "}}",
     "'@",
     "Add-Type -TypeDefinition \x24c",
-    "\x24r=[Console]::In.ReadToEnd()|ConvertFrom-Json",
+    "\x24r=[Console]::In.ReadLine()|ConvertFrom-Json",
     "if(\x24r.a -eq 'write'){\x24e=[W]::Wrt(\x24r.t,\x24r.s);if(\x24e -eq 0){[Console]::Out.Write('OK')}else{[Console]::Error.Write(\"CredWriteW \x24e\");exit 2}}",
     "elseif(\x24r.a -eq 'read'){\x24v=[W]::Rd(\x24r.t);if(\x24null -ne \x24v){[Console]::Out.Write(\x24v)}}",
     "elseif(\x24r.a -eq 'delete'){\x24e=[W]::Del(\x24r.t);if(\x24e -eq 0){[Console]::Out.Write('OK')}else{[Console]::Error.Write(\"CredDeleteW \x24e\");exit 2}}"
@@ -788,7 +788,7 @@
       a: action,
       t: sessionTarget,
       s: action === "write" ? String(secret) : ""
-    });
+    }) + "\n";
     const res = await Neutralino.os.execCommand(cmd, { stdIn: stdInPayload });
     if (res.exitCode !== 0) {
       const rawDetail = (res.stdErr || res.stdOut || "").trim();
