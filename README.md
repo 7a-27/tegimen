@@ -43,9 +43,7 @@
 
 Tegimen enforces a strict non-`'unsafe-inline'` Content Security Policy across the application UI:
 
---- CSP POLICY ---
-default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* [http://127.0.0.1](http://127.0.0.1):* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
-------------------
+    default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
 
 ## Runtime Integrity & Anti-Tamper Posture
 
@@ -118,33 +116,25 @@ Open a standard (non-Admin) Command Prompt (`cmd`) in the repository root and ru
 
 Install `@neutralinojs/neu` globally (or prefix every `neu` command below with `npx @neutralinojs/neu`):
 
---- COMMAND ---
-npm install -g @neutralinojs/neu
----------------
+    npm install -g @neutralinojs/neu
 
 #### 2. Fetch Pinned Neutralinojs `v6.11.0` Runtime & Client Library
 
 Downloads the pinned `v6.11.0` binaries and `resources/js/neutralino.js` (without global install: `npx @neutralinojs/neu update`):
 
---- COMMAND ---
-neu update
----------------
+    neu update
 
 #### 3. Run Locally to Test
 
 Launches Tegimen directly from source (without global install: `npx @neutralinojs/neu run`):
 
---- COMMAND ---
-neu run
----------------
+    neu run
 
 #### 4. Build the Standalone Portable Windows Executable
 
 Injects all application resources directly into the platform binaries with no external `resources.neu` file and embeds Windows icon and PE metadata (`applicationName`, `description`, `author`, `copyright`, `applicationIcon`, `version`) from `neutralino.config.json` (without global install: `npx @neutralinojs/neu build --embed-resources --clean`):
 
---- COMMAND ---
-neu build --embed-resources --clean
----------------
+    neu build --embed-resources --clean
 
 The standalone Windows x64 executable is generated at `dist\Tegimen\Tegimen-win_x64.exe`. For GitHub Releases, rename `dist\Tegimen\Tegimen-win_x64.exe` to `Tegimen.exe` and upload only that standalone Windows binary.
 
@@ -153,29 +143,26 @@ The standalone Windows x64 executable is generated at `dist\Tegimen\Tegimen-win_
 1. Copy the renamed `Tegimen.exe` into a fresh folder before testing—Windows caches previous executable display names per file path in `MuiCache`, so running an updated binary from an older folder can show stale text.
 2. Right-click `Tegimen.exe` -> **Properties** -> **Details** and confirm **File description** reads `Tegimen`, **Product name** reads `Tegimen`, **File version** / **Product version** reads `1.0.1`, and **Copyright** reads `Copyright (c) 2026 Tegimen Developers`.
 3. Launch `Tegimen.exe` and confirm both **Task Manager** and the **Taskbar right-click menu** display `Tegimen` (not `A Neutralinojs application`) alongside the Tegimen icon.
-4. **Fallback (only if an older `@neutralinojs/neu` CLI still leaves `A Neutralinojs application` in PE metadata):** Update the CLI with `npm install -g @neutralinojs/neu@latest` and re-run Step 4, or patch the binary directly using `rcedit`:
 
---- COMMAND ---
-rcedit "Tegimen.exe" --set-version-string "FileDescription" "Tegimen" --set-version-string "ProductName" "Tegimen" --set-version-string "CompanyName" "Tegimen Developers" --set-version-string "LegalCopyright" "Copyright (c) 2026 Tegimen Developers" --set-file-version "1.0.1.0" --set-product-version "1.0.1.0"
----------------
+**Fallback (only if an older `@neutralinojs/neu` CLI still leaves `A Neutralinojs application` in PE metadata):** Update the CLI with `npm install -g @neutralinojs/neu@latest` and re-run Step 4, or patch the binary directly using `rcedit`:
+
+    rcedit "Tegimen.exe" --set-version-string "FileDescription" "Tegimen" --set-version-string "ProductName" "Tegimen" --set-version-string "CompanyName" "Tegimen Developers" --set-version-string "LegalCopyright" "Copyright (c) 2026 Tegimen Developers" --set-file-version "1.0.1.0" --set-product-version "1.0.1.0"
 
 ## Project Structure
 
---- DIRECTORY TREE ---
-.
-├── neutralino.config.json      # Neutralinojs v6.11.0 identity metadata, window, CLI, and sandbox config
-├── resources/
-│   ├── index.html              # Strict-CSP markup, views, and native <dialog> modals
-│   ├── styles.css              # Theme tokens, typography, responsive & print styles
-│   ├── vault-core.js           # Web Crypto, TEG1 codes, atomic queue, WinCred, exports
-│   ├── app.js                  # UI controller, DOM rendering, events, lifecycle
-│   ├── icons/
-│   │   └── appIcon.png         # 512x512 application icon
-│   └── js/
-│       └── neutralino.js       # Neutralinojs v6.11.0 client library (fetched via neu update)
-├── README.md
-└── LICENSE                     # GNU AGPL-3.0
-----------------------
+    .
+    ├── neutralino.config.json      # Neutralinojs v6.11.0 identity metadata, window, CLI, and sandbox config
+    ├── resources/
+    │   ├── index.html              # Strict-CSP markup, views, and native <dialog> modals
+    │   ├── styles.css              # Theme tokens, typography, responsive & print styles
+    │   ├── vault-core.js           # Web Crypto, TEG1 codes, atomic queue, WinCred, exports
+    │   ├── app.js                  # UI controller, DOM rendering, events, lifecycle
+    │   ├── icons/
+    │   │   └── appIcon.png         # 512x512 application icon
+    │   └── js/
+    │       └── neutralino.js       # Neutralinojs v6.11.0 client library (fetched via neu update)
+    ├── README.md
+    └── LICENSE                     # GNU AGPL-3.0
 
 ## License & Upstream Third-Party Notices
 
