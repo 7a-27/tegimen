@@ -44,7 +44,7 @@
 Tegimen enforces a strict non-`'unsafe-inline'` Content Security Policy across the application UI:
 
 --- CSP POLICY ---
-default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
+default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* [http://127.0.0.1](http://127.0.0.1):* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
 ------------------
 
 ## Runtime Integrity & Anti-Tamper Posture
@@ -54,7 +54,7 @@ default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; c
 - **Centralized Error Sanitization & Bounded UI Surfaces**: `formatRuntimeError` in `vault-core.js` maps `NE_OS_CMDNALW` cleanly, strips raw shell command echoes, `-EncodedCommand` Base64 payloads, long Base64 blobs, and control characters, and caps messages at `180` characters. Defensive `.toast` vertical bounds and wrapping in `styles.css` prevent runtime or credential errors from flooding the viewport or `Passphrase & Session` status text.
 - **Strict Schema & Resource-Exhaustion Guards**: All decrypted payloads pass strict structural validation (`validateAndNormalizeVault`) with duplicate entry and item ID neutralization (`allocateUniqueId`). External inputs enforce hard ceilings: `8 MB` maximum `TEG1:` Recovery Code text length, `16 MB` decompression cap on `deflate-raw` streams, and `32 MB` maximum `.enc` import file size.
 - **UI State Isolation, Verified Wipe & Plaintext Scrubbing**: Both manual locking (`lockVault`) and permanent reset (`clearVaultData`) are re-entrancy-locked across `locking`, `clearing`, and `closing`, freeze UI shells via HTML `inert` during async transitions, cancel pending debounced saves, scrub all sensitive DOM inputs, re-mask passphrase visibility toggles, clear in-memory state and `#print-sheet` before async credential deletion, and clear rendered print DOM immediately after printing via the `window` `afterprint` lifecycle. Because Neutralinojs `NE_FS_REMVERR` does not distinguish missing files from locked or access-denied files, `clearVaultData` actively verifies post-deletion absence across `tegimen.enc`, `tegimen.enc.bak`, and `tegimen.enc.tmp` before resetting to Create Vault, resyncing disk state and surfacing a sanitized error if any file remains.
-- **Binary Identity & Build Hygiene**: `neutralino.config.json` disables the WebView DevTools inspector (`enableInspector: false`), disables runtime log files (`logging.enabled: false`, `writeToLogFile: false`), and declares explicit Windows PE identity metadata (`applicationName`, `description`, `author`, `copyright`, `applicationIcon`, `version`) using neutral open-source attribution (`Tegimen Contributors`). Release builds should be verified in a fresh folder to avoid stale Windows `MuiCache` entries and confirm proper `File description` and `Product name` branding.
+- **Binary Identity & Build Hygiene**: `neutralino.config.json` disables the WebView DevTools inspector (`enableInspector: false`), disables runtime log files (`logging.enabled: false`, `writeToLogFile: false`), and declares explicit Windows PE identity metadata (`applicationName`, `description`, `author`, `copyright`, `applicationIcon`, `version`) using neutral open-source attribution (`Tegimen Developers`). Release builds should be verified in a fresh folder to avoid stale Windows `MuiCache` entries and confirm proper `File description` and `Product name` branding.
 
 ## Backup, Recovery & Read-Only Exports
 
@@ -151,12 +151,12 @@ The standalone Windows x64 executable is generated at `dist\Tegimen\Tegimen-win_
 #### 5. Verify Windows Executable Metadata (and Optional `rcedit` Fallback)
 
 1. Copy the renamed `Tegimen.exe` into a fresh folder before testing—Windows caches previous executable display names per file path in `MuiCache`, so running an updated binary from an older folder can show stale text.
-2. Right-click `Tegimen.exe` -> **Properties** -> **Details** and confirm **File description** reads `Tegimen`, **Product name** reads `Tegimen`, **File version** / **Product version** reads `1.0.1`, and **Copyright** reads `Copyright (c) 2026 Tegimen Contributors`.
+2. Right-click `Tegimen.exe` -> **Properties** -> **Details** and confirm **File description** reads `Tegimen`, **Product name** reads `Tegimen`, **File version** / **Product version** reads `1.0.1`, and **Copyright** reads `Copyright (c) 2026 Tegimen Developers`.
 3. Launch `Tegimen.exe` and confirm both **Task Manager** and the **Taskbar right-click menu** display `Tegimen` (not `A Neutralinojs application`) alongside the Tegimen icon.
 4. **Fallback (only if an older `@neutralinojs/neu` CLI still leaves `A Neutralinojs application` in PE metadata):** Update the CLI with `npm install -g @neutralinojs/neu@latest` and re-run Step 4, or patch the binary directly using `rcedit`:
 
 --- COMMAND ---
-rcedit "Tegimen.exe" --set-version-string "FileDescription" "Tegimen" --set-version-string "ProductName" "Tegimen" --set-version-string "CompanyName" "Tegimen Contributors" --set-version-string "LegalCopyright" "Copyright (c) 2026 Tegimen Contributors" --set-file-version "1.0.1.0" --set-product-version "1.0.1.0"
+rcedit "Tegimen.exe" --set-version-string "FileDescription" "Tegimen" --set-version-string "ProductName" "Tegimen" --set-version-string "CompanyName" "Tegimen Developers" --set-version-string "LegalCopyright" "Copyright (c) 2026 Tegimen Developers" --set-file-version "1.0.1.0" --set-product-version "1.0.1.0"
 ---------------
 
 ## Project Structure
@@ -181,7 +181,7 @@ rcedit "Tegimen.exe" --set-version-string "FileDescription" "Tegimen" --set-vers
 
 ### Tegimen License (GNU AGPL-3.0)
 
-Tegimen—including all authored Tegimen source files and the combined `Tegimen.exe` executable distributed under Releases—is licensed strictly under the **GNU Affero General Public License v3.0 (GNU AGPL-3.0)** by **Tegimen Contributors**. See the [LICENSE](LICENSE) file in this repository for the complete terms.
+Tegimen—including all authored Tegimen source files and the combined `Tegimen.exe` executable distributed under Releases—is licensed strictly under the **GNU Affero General Public License v3.0 (GNU AGPL-3.0)** by **Tegimen Developers**. See the [LICENSE](LICENSE) file in this repository for the complete terms.
 
 ### Upstream Third-Party Runtime Notices (Attribution Only)
 
