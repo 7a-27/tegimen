@@ -43,7 +43,9 @@
 
 Tegimen enforces a strict non-`'unsafe-inline'` Content Security Policy across the application UI:
 
-    default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
+--- CSP POLICY ---
+default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
+------------------
 
 ## Runtime Integrity & Anti-Tamper Posture
 
@@ -52,6 +54,7 @@ Tegimen enforces a strict non-`'unsafe-inline'` Content Security Policy across t
 - **Centralized Error Sanitization & Bounded UI Surfaces**: `formatRuntimeError` in `vault-core.js` maps `NE_OS_CMDNALW` cleanly, strips raw shell command echoes, `-EncodedCommand` Base64 payloads, long Base64 blobs, and control characters, and caps messages at `180` characters. Defensive `.toast` vertical bounds and wrapping in `styles.css` prevent runtime or credential errors from flooding the viewport or `Passphrase & Session` status text.
 - **Strict Schema & Resource-Exhaustion Guards**: All decrypted payloads pass strict structural validation (`validateAndNormalizeVault`) with duplicate entry and item ID neutralization (`allocateUniqueId`). External inputs enforce hard ceilings: `8 MB` maximum `TEG1:` Recovery Code text length, `16 MB` decompression cap on `deflate-raw` streams, and `32 MB` maximum `.enc` import file size.
 - **UI State Isolation, Verified Wipe & Plaintext Scrubbing**: Both manual locking (`lockVault`) and permanent reset (`clearVaultData`) are re-entrancy-locked across `locking`, `clearing`, and `closing`, freeze UI shells via HTML `inert` during async transitions, cancel pending debounced saves, scrub all sensitive DOM inputs, re-mask passphrase visibility toggles, clear in-memory state and `#print-sheet` before async credential deletion, and clear rendered print DOM immediately after printing via the `window` `afterprint` lifecycle. Because Neutralinojs `NE_FS_REMVERR` does not distinguish missing files from locked or access-denied files, `clearVaultData` actively verifies post-deletion absence across `tegimen.enc`, `tegimen.enc.bak`, and `tegimen.enc.tmp` before resetting to Create Vault, resyncing disk state and surfacing a sanitized error if any file remains.
+- **Binary Identity & Build Hygiene**: `neutralino.config.json` disables the WebView DevTools inspector (`enableInspector: false`), disables runtime log files (`logging.enabled: false`, `writeToLogFile: false`), and declares explicit Windows PE identity metadata (`applicationName`, `description`, `author`, `copyright`, `applicationIcon`, `version`) using neutral open-source attribution (`Tegimen Contributors`). Release builds should be verified in a fresh folder to avoid stale Windows `MuiCache` entries and confirm proper `File description` and `Product name` branding.
 
 ## Backup, Recovery & Read-Only Exports
 
@@ -106,7 +109,7 @@ Tegimen stores your encrypted vault beside `Tegimen.exe`:
 ### Prerequisites
 
 - Windows 10/11 (x64) with Microsoft Edge WebView2 Runtime
-- [Node.js](https://nodejs.org/) (LTS recommended; verified on Node.js `v26.15.0 LTS` / npm `11.21.3`)
+- [Node.js](https://nodejs.org/) (LTS recommended; verified on Node.js `v26.15.0` 'Lithium' LTS / npm `11.21.3`)
 - Neutralinojs CLI (`@neutralinojs/neu`)
 
 Open a standard (non-Admin) Command Prompt (`cmd`) in the repository root and run the following steps.
@@ -115,49 +118,70 @@ Open a standard (non-Admin) Command Prompt (`cmd`) in the repository root and ru
 
 Install `@neutralinojs/neu` globally (or prefix every `neu` command below with `npx @neutralinojs/neu`):
 
-    npm install -g @neutralinojs/neu
+--- COMMAND ---
+npm install -g @neutralinojs/neu
+---------------
 
 #### 2. Fetch Pinned Neutralinojs `v6.11.0` Runtime & Client Library
 
 Downloads the pinned `v6.11.0` binaries and `resources/js/neutralino.js` (without global install: `npx @neutralinojs/neu update`):
 
-    neu update
+--- COMMAND ---
+neu update
+---------------
 
 #### 3. Run Locally to Test
 
 Launches Tegimen directly from source (without global install: `npx @neutralinojs/neu run`):
 
-    neu run
+--- COMMAND ---
+neu run
+---------------
 
 #### 4. Build the Standalone Portable Windows Executable
 
-Injects all application resources directly into the platform binaries with no external `resources.neu` file (without global install: `npx @neutralinojs/neu build --embed-resources --clean`):
+Injects all application resources directly into the platform binaries with no external `resources.neu` file and embeds Windows icon and PE metadata (`applicationName`, `description`, `author`, `copyright`, `applicationIcon`, `version`) from `neutralino.config.json` (without global install: `npx @neutralinojs/neu build --embed-resources --clean`):
 
-    neu build --embed-resources --clean
+--- COMMAND ---
+neu build --embed-resources --clean
+---------------
 
 The standalone Windows x64 executable is generated at `dist\Tegimen\Tegimen-win_x64.exe`. For GitHub Releases, rename `dist\Tegimen\Tegimen-win_x64.exe` to `Tegimen.exe` and upload only that standalone Windows binary.
 
+#### 5. Verify Windows Executable Metadata (and Optional `rcedit` Fallback)
+
+1. Copy the renamed `Tegimen.exe` into a fresh folder before testing—Windows caches previous executable display names per file path in `MuiCache`, so running an updated binary from an older folder can show stale text.
+2. Right-click `Tegimen.exe` -> **Properties** -> **Details** and confirm **File description** reads `Tegimen`, **Product name** reads `Tegimen`, **File version** / **Product version** reads `1.0.1`, and **Copyright** reads `Copyright (c) 2026 Tegimen Contributors`.
+3. Launch `Tegimen.exe` and confirm both **Task Manager** and the **Taskbar right-click menu** display `Tegimen` (not `A Neutralinojs application`) alongside the Tegimen icon.
+4. **Fallback (only if an older `@neutralinojs/neu` CLI still leaves `A Neutralinojs application` in PE metadata):** Update the CLI with `npm install -g @neutralinojs/neu@latest` and re-run Step 4, or patch the binary directly using `rcedit`:
+
+--- COMMAND ---
+rcedit "Tegimen.exe" --set-version-string "FileDescription" "Tegimen" --set-version-string "ProductName" "Tegimen" --set-version-string "CompanyName" "Tegimen Contributors" --set-version-string "LegalCopyright" "Copyright (c) 2026 Tegimen Contributors" --set-file-version "1.0.1.0" --set-product-version "1.0.1.0"
+---------------
+
 ## Project Structure
 
-    .
-    ├── neutralino.config.json      # Neutralinojs v6.11.0 window, CLI, and sandbox config
-    ├── resources/
-    │   ├── index.html              # Strict-CSP markup, views, and native <dialog> modals
-    │   ├── styles.css              # Theme tokens, typography, responsive & print styles
-    │   ├── vault-core.js           # Web Crypto, TEG1 codes, atomic queue, WinCred, exports
-    │   ├── app.js                  # UI controller, DOM rendering, events, lifecycle
-    │   ├── icons/
-    │   │   └── appIcon.png         # 512x512 application icon
-    │   └── js/
-    │       └── neutralino.js       # Neutralinojs v6.11.0 client library (fetched via neu update)
-    ├── README.md
-    └── LICENSE                     # GNU AGPL-3.0
+--- DIRECTORY TREE ---
+.
+├── neutralino.config.json      # Neutralinojs v6.11.0 identity metadata, window, CLI, and sandbox config
+├── resources/
+│   ├── index.html              # Strict-CSP markup, views, and native <dialog> modals
+│   ├── styles.css              # Theme tokens, typography, responsive & print styles
+│   ├── vault-core.js           # Web Crypto, TEG1 codes, atomic queue, WinCred, exports
+│   ├── app.js                  # UI controller, DOM rendering, events, lifecycle
+│   ├── icons/
+│   │   └── appIcon.png         # 512x512 application icon
+│   └── js/
+│       └── neutralino.js       # Neutralinojs v6.11.0 client library (fetched via neu update)
+├── README.md
+└── LICENSE                     # GNU AGPL-3.0
+----------------------
 
 ## License & Upstream Third-Party Notices
 
 ### Tegimen License (GNU AGPL-3.0)
 
-Tegimen—including all authored Tegimen source files and the combined `Tegimen.exe` executable distributed under Releases—is licensed strictly under the **GNU Affero General Public License v3.0 (GNU AGPL-3.0)**. See the [LICENSE](LICENSE) file in this repository for the complete terms.
+Tegimen—including all authored Tegimen source files and the combined `Tegimen.exe` executable distributed under Releases—is licensed strictly under the **GNU Affero General Public License v3.0 (GNU AGPL-3.0)** by **Tegimen Contributors**. See the [LICENSE](LICENSE) file in this repository for the complete terms.
 
 ### Upstream Third-Party Runtime Notices (Attribution Only)
 
