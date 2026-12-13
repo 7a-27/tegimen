@@ -1,6 +1,6 @@
 # Tegimen
 
-**Version:** `1.0.0` · **Documentation Revision:** `12/12/2026` · **License:** [GNU AGPL-3.0](LICENSE)
+**Version:** `1.0.1` · **Documentation Revision:** `13/12/2026` · **License:** [GNU AGPL-3.0](LICENSE)
 
 **Tegimen** is a strictly offline, local-first personal vault for Windows built on Neutralinojs (`v6.11.0`) and Microsoft Edge WebView2. It encrypts your watchlists, checklists, notes, and letters locally with Web Crypto **AES-256-GCM**—with zero accounts, zero cloud sync, zero telemetry, zero external network dependencies, and **0 MB idle RAM** when closed.
 
