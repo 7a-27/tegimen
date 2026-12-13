@@ -1,8 +1,8 @@
 {
   "applicationId": "local.offline.tegimen",
   "applicationName": "Tegimen",
-  "author": "Tegimen Contributors",
-  "copyright": "Copyright (c) 2026 Tegimen Contributors",
+  "author": "Tegimen Developers",
+  "copyright": "Copyright (c) 2026 Tegimen Developers",
   "description": "Tegimen",
   "applicationIcon": "/resources/icons/appIcon.png",
   "version": "1.0.1",
