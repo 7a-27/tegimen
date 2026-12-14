@@ -1,6 +1,6 @@
 # Tegimen
 
-**Version:** `1.0.1` · **Documentation Revision:** `13/12/2026` · **License:** [GNU AGPL-3.0](LICENSE)
+**Version:** `1.0.1` · **Documentation Revision:** `14/12/2026` · **License:** [GNU AGPL-3.0](LICENSE)
 
 **Tegimen** is a strictly offline, local-first personal vault for Windows built on Neutralinojs (`v6.11.0`) and Microsoft Edge WebView2. It encrypts your watchlists, checklists, notes, and letters locally with Web Crypto **AES-256-GCM**—with zero accounts, zero cloud sync, zero telemetry, zero external network dependencies, and **0 MB idle RAM** when closed.
 
@@ -43,7 +43,7 @@
 
 Tegimen enforces a strict non-`'unsafe-inline'` Content Security Policy across the application UI:
 
-    default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
+    default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* [http://127.0.0.1](http://127.0.0.1):* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
 
 ## Runtime Integrity & Anti-Tamper Posture
 
@@ -138,13 +138,13 @@ Injects all application resources directly into the platform binaries with no ex
 
 The standalone Windows x64 executable is generated at `dist\Tegimen\Tegimen-win_x64.exe`. For GitHub Releases, rename `dist\Tegimen\Tegimen-win_x64.exe` to `Tegimen.exe` and upload only that standalone Windows binary.
 
-#### 5. Verify Windows Executable Metadata (and Optional `rcedit` Fallback)
+#### 5. Verify Windows Executable Metadata (and Optional PE Patching Fallback)
 
 1. Copy the renamed `Tegimen.exe` into a fresh folder before testing—Windows caches previous executable display names per file path in `MuiCache`, so running an updated binary from an older folder can show stale text.
 2. Right-click `Tegimen.exe` -> **Properties** -> **Details** and confirm **File description** reads `Tegimen`, **Product name** reads `Tegimen`, **File version** / **Product version** reads `1.0.1`, and **Copyright** reads `Copyright (c) 2026 Tegimen Developers`.
 3. Launch `Tegimen.exe` and confirm both **Task Manager** and the **Taskbar right-click menu** display `Tegimen` (not `A Neutralinojs application`) alongside the Tegimen icon.
 
-**Fallback (only if an older `@neutralinojs/neu` CLI still leaves `A Neutralinojs application` in PE metadata):** Update the CLI with `npm install -g @neutralinojs/neu@latest` and re-run Step 4, or patch the binary directly using `rcedit`:
+**Fallback (only if an older `@neutralinojs/neu` CLI still leaves `A Neutralinojs application` in PE metadata):** Update the CLI with `npm install -g @neutralinojs/neu@latest` and re-run Step 4 as the primary supported fix. If manual PE resource patching is still required, prefer the actively maintained `resedit` ecosystem (`resedit` / `resedit-js-cli`); `electron/rcedit` was archived read-only on `06/04/2026`, though existing local `rcedit` installs can still patch the binary directly:
 
     rcedit "Tegimen.exe" --set-version-string "FileDescription" "Tegimen" --set-version-string "ProductName" "Tegimen" --set-version-string "CompanyName" "Tegimen Developers" --set-version-string "LegalCopyright" "Copyright (c) 2026 Tegimen Developers" --set-file-version "1.0.1.0" --set-product-version "1.0.1.0"
 
