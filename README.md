@@ -43,7 +43,7 @@
 
 Tegimen enforces a strict non-`'unsafe-inline'` Content Security Policy across the application UI:
 
-    default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* [http://127.0.0.1](http://127.0.0.1):* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
+    default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'
 
 ## Runtime Integrity & Anti-Tamper Posture
 
@@ -144,7 +144,7 @@ The standalone Windows x64 executable is generated at `dist\Tegimen\Tegimen-win_
 2. Right-click `Tegimen.exe` -> **Properties** -> **Details** and confirm **File description** reads `Tegimen`, **Product name** reads `Tegimen`, **File version** / **Product version** reads `1.0.1`, and **Copyright** reads `Copyright (c) 2026 Tegimen Developers`.
 3. Launch `Tegimen.exe` and confirm both **Task Manager** and the **Taskbar right-click menu** display `Tegimen` (not `A Neutralinojs application`) alongside the Tegimen icon.
 
-**Fallback (only if an older `@neutralinojs/neu` CLI still leaves `A Neutralinojs application` in PE metadata):** Update the CLI with `npm install -g @neutralinojs/neu@latest` and re-run Step 4 as the primary supported fix. If manual PE resource patching is still required, prefer the actively maintained `resedit` ecosystem (`resedit` / `resedit-js-cli`); `electron/rcedit` was archived read-only on `06/04/2026`, though existing local `rcedit` installs can still patch the binary directly:
+**Fallback (only if an older `@neutralinojs/neu` CLI still leaves `A Neutralinojs application` in PE metadata):** Update the CLI with `npm install -g @neutralinojs/neu@latest` and re-run Step 4 as the primary supported fix. If manual PE resource patching is still required, prefer the actively maintained `resedit` ecosystem (`resedit` / `resedit-cli`); `electron/rcedit` was archived read-only on `06/04/2026`, though existing local `rcedit` installs can still patch the binary directly:
 
     rcedit "Tegimen.exe" --set-version-string "FileDescription" "Tegimen" --set-version-string "ProductName" "Tegimen" --set-version-string "CompanyName" "Tegimen Developers" --set-version-string "LegalCopyright" "Copyright (c) 2026 Tegimen Developers" --set-file-version "1.0.1.0" --set-product-version "1.0.1.0"
 
